@@ -16,7 +16,6 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
-  Stack,
 } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
 import { CompareArrows, SyncAlt, ExpandMore } from '@mui/icons-material';
@@ -43,19 +42,15 @@ export default function Compare() {
     setResult(null);
     setError('');
     try {
-      // Your API uses FormData, so we'll stick with that.
-      const form = new FormData();
-      form.append('text1', text1);
-      form.append('text2', text2);
-      const res = await api.post('/api/compare', form);
-      // Let's standardize the result key to 'score' for consistency
+      const res = await api.post('/api/compare', { text1, text2 });
       const data = { score: res.data.similarity || res.data.score, ...res.data };
       setResult(data);
     } catch (err) {
       console.error(err);
       setError(err?.response?.data?.error || 'An unexpected error occurred.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
@@ -68,11 +63,13 @@ export default function Compare() {
           <Typography color="text.secondary" sx={{ mb: 3 }}>
             Paste two different texts below to find their similarity score and identify common phrases.
           </Typography>
-          
+
           <Box component="form" onSubmit={handleCompare}>
             <Grid container spacing={3}>
               <Grid item xs={12} md={6}>
-                <Typography variant="h6" gutterBottom>Source Text</Typography>
+                <Typography variant="h6" gutterBottom>
+                  Source Text
+                </Typography>
                 <TextField
                   label="Paste the first text here..."
                   multiline
@@ -85,7 +82,9 @@ export default function Compare() {
                 />
               </Grid>
               <Grid item xs={12} md={6}>
-                <Typography variant="h6" gutterBottom>Comparison Text</Typography>
+                <Typography variant="h6" gutterBottom>
+                  Comparison Text
+                </Typography>
                 <TextField
                   label="Paste the second text here..."
                   multiline
@@ -113,6 +112,12 @@ export default function Compare() {
           </Box>
         </Paper>
 
+        {error && (
+          <Typography color="error" sx={{ mt: 3, textAlign: 'center' }}>
+            {error}
+          </Typography>
+        )}
+
         {result && (
           <Card variant="outlined" sx={{ p: { xs: 2, md: 3 }, mt: 4, borderRadius: 2 }}>
             <CardContent>
@@ -131,9 +136,14 @@ export default function Compare() {
                     />
                     <Box
                       sx={{
-                        top: 0, left: 0, bottom: 0, right: 0,
+                        top: 0,
+                        left: 0,
+                        bottom: 0,
+                        right: 0,
                         position: 'absolute',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
                       <Typography variant="h4" component="div" sx={{ fontWeight: 'bold' }}>
@@ -141,7 +151,9 @@ export default function Compare() {
                       </Typography>
                     </Box>
                   </Box>
-                  <Typography variant="h6" sx={{ mt: 1 }}>Similarity</Typography>
+                  <Typography variant="h6" sx={{ mt: 1 }}>
+                    Similarity
+                  </Typography>
                 </Grid>
                 <Grid item xs={12} md={8}>
                   {result.matches && result.matches.length > 0 ? (
@@ -155,7 +167,9 @@ export default function Compare() {
                         <List dense>
                           {result.matches.map((match, i) => (
                             <ListItem key={i} divider>
-                              <ListItemIcon><SyncAlt fontSize="small" /></ListItemIcon>
+                              <ListItemIcon>
+                                <SyncAlt fontSize="small" />
+                              </ListItemIcon>
                               <ListItemText primary={`"${match.ngram || match.text}"`} />
                             </ListItem>
                           ))}

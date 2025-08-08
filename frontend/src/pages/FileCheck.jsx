@@ -31,17 +31,18 @@ import {
 } from '@mui/icons-material';
 import api from '../api';
 
-// Reusing helper functions from our other components for consistency
+// Helper for chip color based on score
 const getScoreColor = (score) => {
   if (score >= 70) return 'error';
   if (score >= 30) return 'warning';
   return 'success';
 };
 
+// Shortens URL for display
 const formatSourceLink = (url) => {
   try {
     return new URL(url).hostname;
-  } catch (e) {
+  } catch {
     return url.length > 30 ? url.slice(0, 27) + '...' : url;
   }
 };
@@ -56,7 +57,6 @@ export default function FileCheck() {
 
   const handleFileSelect = (selectedFile) => {
     if (selectedFile) {
-      // You can add file type/size validation here if needed
       setFile(selectedFile);
       setError('');
     }
@@ -70,11 +70,12 @@ export default function FileCheck() {
 
   const handleDrop = (e) => {
     handleDragEvents(e, false);
-    const droppedFile = e.dataTransfer.files[0];
-    handleFileSelect(droppedFile);
+    if (e.dataTransfer.files.length) {
+      handleFileSelect(e.dataTransfer.files[0]);
+    }
   };
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!file) return setError('Please select a file first.');
     setLoading(true);
@@ -93,7 +94,7 @@ export default function FileCheck() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   return (
     <Box sx={{ backgroundColor: '#f4f6f8', minHeight: 'calc(100vh - 64px)', py: 4 }}>
@@ -106,7 +107,12 @@ export default function FileCheck() {
             Upload a file (.txt, .docx, .pdf) to perform a comprehensive plagiarism scan.
           </Typography>
 
-          <Box component="form" onSubmit={handleSubmit}>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            noValidate
+            aria-label="File upload and plagiarism check form"
+          >
             <Box
               sx={{
                 border: '2px dashed',
@@ -117,23 +123,36 @@ export default function FileCheck() {
                 cursor: 'pointer',
                 backgroundColor: isDragOver ? 'action.hover' : 'transparent',
                 transition: 'border-color 0.3s, background-color 0.3s',
+                userSelect: 'none',
               }}
-              onClick={() => fileInputRef.current.click()}
+              onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => handleDragEvents(e, true)}
               onDragLeave={(e) => handleDragEvents(e, false)}
               onDrop={handleDrop}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              aria-describedby="file-upload-description"
             >
               <input
                 ref={fileInputRef}
                 type="file"
                 hidden
-                onChange={(e) => handleFileSelect(e.target.files[0])}
+                accept=".txt,.doc,.docx,.pdf"
+                onChange={(e) => handleFileSelect(e.target.files?.[0])}
               />
               <UploadFile sx={{ fontSize: 50, color: 'grey.600', mb: 1 }} />
-              <Typography>
-                Drag & drop a file here, or click to select
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography>Drag & drop a file here, or click to select</Typography>
+              <Typography
+                id="file-upload-description"
+                variant="body2"
+                color="text.secondary"
+              >
                 Max file size: 10MB
               </Typography>
             </Box>
@@ -145,6 +164,7 @@ export default function FileCheck() {
                 onDelete={() => setFile(null)}
                 sx={{ mt: 2 }}
                 color="primary"
+                aria-label={`Selected file: ${file.name}`}
               />
             )}
 
@@ -155,6 +175,7 @@ export default function FileCheck() {
                 size="large"
                 loading={loading}
                 disabled={!file}
+                aria-disabled={!file}
               >
                 Check File
               </LoadingButton>
@@ -162,13 +183,16 @@ export default function FileCheck() {
           </Box>
         </Paper>
 
-        {error && <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>}
+        {error && (
+          <Alert severity="error" sx={{ mt: 3 }} role="alert" aria-live="assertive">
+            {error}
+          </Alert>
+        )}
 
-        {/* --- Results Display Card (Consistent with TextCheck page) --- */}
         {result && (
           <Card variant="outlined" sx={{ p: { xs: 2, md: 3 }, mt: 4, borderRadius: 2 }}>
             <CardContent>
-              <Typography variant="h5" component="h2" sx={{ fontWeight: '600', mb: 3 }}>
+              <Typography variant="h5" component="h2" sx={{ fontWeight: 600, mb: 3 }}>
                 Analysis Report
               </Typography>
               <Grid container spacing={3} alignItems="center">
@@ -180,32 +204,75 @@ export default function FileCheck() {
                       size={120}
                       thickness={4}
                       color={getScoreColor(result.score)}
+                      aria-label={`Plagiarism score: ${result.score.toFixed(1)} percent`}
                     />
-                    <Box sx={{top:0,left:0,bottom:0,right:0,position:'absolute',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                      <Typography variant="h4" component="div" sx={{fontWeight:'bold'}}>{`${result.score.toFixed(1)}%`}</Typography>
+                    <Box
+                      sx={{
+                        top: 0,
+                        left: 0,
+                        bottom: 0,
+                        right: 0,
+                        position: 'absolute',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Typography variant="h4" component="div" sx={{ fontWeight: 'bold' }}>
+                        {`${result.score.toFixed(1)}%`}
+                      </Typography>
                     </Box>
                   </Box>
-                  <Typography variant="h6" sx={{ mt: 1 }}>Plagiarized</Typography>
+                  <Typography variant="h6" sx={{ mt: 1 }}>
+                    Plagiarized
+                  </Typography>
                 </Grid>
                 <Grid item xs={12} md={8}>
                   <Stack spacing={2}>
-                    <Box sx={{display:'flex',alignItems:'center'}}><CheckCircleOutline color="success" sx={{ mr: 1.5 }} /><Typography><b>{result.checked}</b> sentences checked</Typography></Box>
-                    <Box sx={{display:'flex',alignItems:'center'}}><ErrorOutline color="warning" sx={{ mr: 1.5 }} /><Typography><b>{result.matched}</b> sentences matched</Typography></Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <CheckCircleOutline color="success" sx={{ mr: 1.5 }} />
+                      <Typography>
+                        <b>{result.checked}</b> sentences checked
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <ErrorOutline color="warning" sx={{ mr: 1.5 }} />
+                      <Typography>
+                        <b>{result.matched}</b> sentences matched
+                      </Typography>
+                    </Box>
                   </Stack>
                 </Grid>
               </Grid>
 
-              {result.matches && result.matches.length > 0 && (
+              {result.matches?.length > 0 && (
                 <Accordion sx={{ mt: 4 }}>
-                  <AccordionSummary expandIcon={<ExpandMore />}>
-                    <Typography sx={{ fontWeight: '500' }}>View {result.matches.length} Matched Sources</Typography>
+                  <AccordionSummary expandIcon={<ExpandMore />} aria-controls="matched-sources-content" id="matched-sources-header">
+                    <Typography sx={{ fontWeight: 500 }}>
+                      View {result.matches.length} Matched Source
+                      {result.matches.length > 1 ? 's' : ''}
+                    </Typography>
                   </AccordionSummary>
-                  <AccordionDetails>
+                  <AccordionDetails id="matched-sources-content">
                     <List dense>
                       {result.matches.slice(0, 20).map((m, i) => (
                         <ListItem key={i} divider>
-                          <ListItemIcon><LinkIcon /></ListItemIcon>
-                          <ListItemText primary={<Link href={m.source.url} target="_blank" rel="noreferrer" underline="hover">{formatSourceLink(m.source.url)}</Link>} secondary={`"${m.ngram}"`} />
+                          <ListItemIcon>
+                            <LinkIcon />
+                          </ListItemIcon>
+                          <ListItemText
+                            primary={
+                              <Link
+                                href={m.source.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                underline="hover"
+                              >
+                                {formatSourceLink(m.source.url)}
+                              </Link>
+                            }
+                            secondary={`"${m.ngram}"`}
+                          />
                         </ListItem>
                       ))}
                     </List>

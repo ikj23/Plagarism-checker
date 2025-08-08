@@ -42,7 +42,7 @@ export default function Home() {
             } 100%)`,
         }}
       >
-        <Container maxWidth="md">
+        <Container maxWidth="md" sx={{ px: { xs: 2, sm: 3 } }}>
           <Typography
             variant="h2"
             component="h1"
@@ -57,7 +57,11 @@ export default function Home() {
           >
             Uncover Plagiarism with Confidence
           </Typography>
-          <Typography variant="h6" color="text.secondary" sx={{ mb: 4, maxWidth: '700px', mx: 'auto' }}>
+          <Typography 
+            variant="h6" 
+            color="text.secondary" 
+            sx={{ mb: 4, maxWidth: { xs: '100%', sm: '700px' }, mx: 'auto' }}
+          >
             Our powerful and intuitive tool helps you ensure the originality of your work by checking against a vast database of online sources.
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
@@ -67,6 +71,7 @@ export default function Home() {
               variant="contained"
               size="large"
               startIcon={<Article />}
+              aria-label="Check text for plagiarism"
             >
               Check Text
             </Button>
@@ -76,6 +81,7 @@ export default function Home() {
               variant="outlined"
               size="large"
               startIcon={<UploadFile />}
+              aria-label="Check file for plagiarism"
             >
               Check a File
             </Button>
@@ -85,7 +91,11 @@ export default function Home() {
 
       {/* Feature Cards Section */}
       <Container maxWidth="lg" sx={{ py: 6 }}>
-        <Typography variant="h4" component="h2" sx={{ textAlign: 'center', mb: 6, fontWeight: 'bold' }}>
+        <Typography 
+          variant="h4" 
+          component="h2" 
+          sx={{ textAlign: 'center', mb: 6, fontWeight: 'bold' }}
+        >
           Core Features
         </Typography>
         <Grid container spacing={4}>
@@ -96,17 +106,24 @@ export default function Home() {
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  transition: 'transform 0.3s ease, box-shadow 0.3s ease',
                   '&:hover': {
-                    transform: 'translateY(-5px)',
-                    boxShadow: 6,
+                    transform: 'translateY(-8px)',
+                    boxShadow: 8,
                   },
                 }}
+                role="region"
+                aria-labelledby={`${card.title.replace(/\s/g, '-').toLowerCase()}-title`}
               >
                 <CardContent sx={{ flexGrow: 1, p: 3 }}>
                   <Stack spacing={2} alignItems="center" textAlign="center">
                     {card.icon}
-                    <Typography variant="h5" component="h3" sx={{ fontWeight: '600' }}>
+                    <Typography 
+                      id={`${card.title.replace(/\s/g, '-').toLowerCase()}-title`} 
+                      variant="h5" 
+                      component="h3" 
+                      sx={{ fontWeight: 600 }}
+                    >
                       {card.title}
                     </Typography>
                     <Typography color="text.secondary">{card.description}</Typography>
@@ -117,6 +134,7 @@ export default function Home() {
                     component={RouterLink}
                     to={card.link}
                     endIcon={<ArrowForward />}
+                    aria-label={`Get started with ${card.title}`}
                   >
                     Get Started
                   </Button>

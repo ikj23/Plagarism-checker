@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import api from '../api';
 
-// Helper function to determine the color and style of the score chip
+// Helper function to determine the color and label of the score chip
 const getScoreChipProps = (score) => {
   const scoreValue = parseFloat(score);
   if (scoreValue >= 70) {
@@ -29,7 +29,7 @@ const getScoreChipProps = (score) => {
   return { color: 'success', label: `${scoreValue.toFixed(1)}%` };
 };
 
-// A skeleton component to show while data is loading
+// Skeleton loader for the table
 const TableSkeleton = () => (
   <Box sx={{ mt: 3 }}>
     {[...Array(5)].map((_, index) => (
@@ -41,38 +41,56 @@ const TableSkeleton = () => (
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true; // To prevent state update if component unmounts during fetch
+
     api.get('/api/dashboard')
-      .then(response => setData(response.data))
+      .then(response => {
+        if (isMounted) {
+          setData(response.data);
+          setError(null);
+        }
+      })
       .catch(err => {
         console.error("Failed to fetch dashboard data:", err);
-        setError("Could not load recent checks. Please try again later.");
+        if (isMounted) {
+          setError("Could not load recent checks. Please try again later.");
+          setData(null);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
       });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const renderContent = () => {
-    // 1. Loading State
-    if (!data && !error) {
+    if (loading) {
       return <TableSkeleton />;
     }
 
-    // 2. Error State
     if (error) {
-      return <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>;
-    }
-    
-    // 3. Empty State
-    if (data && data.recent.length === 0) {
-        return (
-            <Alert severity="info" sx={{ mt: 3 }}>
-                <AlertTitle>No Checks Found</AlertTitle>
-                You haven't performed any plagiarism checks yet.
-            </Alert>
-        );
+      return (
+        <Alert severity="error" sx={{ mt: 3 }}>
+          {error}
+        </Alert>
+      );
     }
 
-    // 4. Data State
+    if (data?.recent?.length === 0) {
+      return (
+        <Alert severity="info" sx={{ mt: 3 }}>
+          <AlertTitle>No Checks Found</AlertTitle>
+          You haven't performed any plagiarism checks yet.
+        </Alert>
+      );
+    }
+
     return (
       <TableContainer sx={{ mt: 3 }}>
         <Table>
@@ -91,12 +109,16 @@ export default function Dashboard() {
                 <TableCell>
                   <Chip {...getScoreChipProps(r.score)} />
                 </TableCell>
-                <TableCell>{new Date(r.timestamp).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                 <TableCell>
-                  <Box 
-                    component="pre" 
-                    sx={{ 
-                      whiteSpace: 'pre-wrap', 
+                  {r.timestamp
+                    ? new Date(r.timestamp).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+                    : 'N/A'}
+                </TableCell>
+                <TableCell>
+                  <Box
+                    component="pre"
+                    sx={{
+                      whiteSpace: 'pre-wrap',
                       wordBreak: 'break-word',
                       backgroundColor: 'grey.200',
                       padding: '8px 12px',

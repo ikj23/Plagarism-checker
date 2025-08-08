@@ -17,7 +17,8 @@ import {
   Link,
   Accordion,
   AccordionSummary,
-  AccordionDetails
+  AccordionDetails,
+  Stack // <-- added this import
 } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
 import { CheckCircleOutline, ErrorOutline, ExpandMore, Link as LinkIcon } from '@mui/icons-material';
@@ -143,12 +144,12 @@ export default function TextCheck() {
                 <Grid item xs={12} md={8}>
                   <Stack spacing={2}>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <CheckCircleOutline color="success" sx={{ mr: 1.5 }} />
-                        <Typography><b>{result.checked}</b> sentences checked</Typography>
+                      <CheckCircleOutline color="success" sx={{ mr: 1.5 }} />
+                      <Typography><b>{result.checked}</b> sentences checked</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <ErrorOutline color="warning" sx={{ mr: 1.5 }} />
-                        <Typography><b>{result.matched}</b> sentences matched</Typography>
+                      <ErrorOutline color="warning" sx={{ mr: 1.5 }} />
+                      <Typography><b>{result.matched}</b> sentences matched</Typography>
                     </Box>
                   </Stack>
                 </Grid>
